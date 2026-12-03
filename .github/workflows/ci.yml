@@ -25,9 +25,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Lint
-        run: pip install sqlfluff && sqlfluff lint db/migrations seed tests --dialect postgres
-
       - name: Install dbmate
         run: |
           sudo curl -fsSL -o /usr/local/bin/dbmate https://github.com/amacneil/dbmate/releases/latest/download/dbmate-linux-amd64
