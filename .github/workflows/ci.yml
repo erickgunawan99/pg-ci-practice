@@ -1,0 +1,54 @@
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: test
+      PGDATABASE: ci
+      DATABASE_URL: postgres://postgres:test@localhost:5432/ci?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint
+        run: pip install sqlfluff && sqlfluff lint db/migrations seed tests --dialect postgres
+
+      - name: Install dbmate
+        run: |
+          sudo curl -fsSL -o /usr/local/bin/dbmate https://github.com/amacneil/dbmate/releases/latest/download/dbmate-linux-amd64
+          sudo chmod +x /usr/local/bin/dbmate
+
+      - name: Apply migrations with dbmate
+        run: dbmate --no-dump-schema up
+
+      - name: Load seed + views
+        run: |
+          psql -v ON_ERROR_STOP=1 -f ./seed/fixtures.sql
+
+      - name: Run SQL tests
+        run: |
+          for test_file in tests/test_value.sql tests/test_unique.sql; do
+            echo "Running $test_file..."
+            out=$(psql -q -v ON_ERROR_STOP=1 -At -f "$test_file")
+            if [ -n "$out" ]; then
+              echo "FAIL: $test_file returned unexpected rows:"
+              echo "$out"
+              exit 1
+            fi
+          done
+          echo "PASS: all SQL tests passed"
