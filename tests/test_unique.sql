@@ -1,3 +1,5 @@
+BEGIN;
+
 DO $$
 BEGIN
   BEGIN
@@ -7,5 +9,3 @@ BEGIN
     NULL;  -- expected, constraint works
   END;
 END $$;
-
-ROLLBACK;
