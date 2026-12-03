@@ -1,7 +1,3 @@
-BEGIN;
-
-INSERT INTO dim_team VALUES (1, 'Lakers');
-
 DO $$
 BEGIN
   BEGIN
